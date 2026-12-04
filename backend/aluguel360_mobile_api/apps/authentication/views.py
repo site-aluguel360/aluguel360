@@ -41,7 +41,7 @@ class RegisterView(APIView):
         payload, refresh = token_response(user)
         Session.objects.create(user=user, device_info=request.META.get('HTTP_USER_AGENT', ''),
                                ip_address=request.META.get('REMOTE_ADDR'), refresh_token_jti=str(refresh['jti']))
-        send_welcome_email.delay(str(user.id))
+        send_welcome_email(str(user.id))
         return Response(payload, status=status.HTTP_201_CREATED)
 
 
@@ -74,7 +74,7 @@ class ForgotPasswordView(APIView):
         user = User.objects.filter(email__iexact=serializer.validated_data['email'], is_active=True).first()
         if user:
             _, code = OtpToken.create_for_user(user)
-            send_otp_email.delay(user.email, user.nome, code)
+            send_otp_email(user.email, user.nome, code)
         return Response({'message': 'Se este email estiver cadastrado, você receberá um código.'})
 
 

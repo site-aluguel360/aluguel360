@@ -1,0 +1,39 @@
+{
+  "name": "aluguel360-proprietario",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "vite --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "build:dev": "vite build --mode development",
+    "cap:sync:dev": "vite build --mode development && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@fontsource/outfit": "^5.3.0",
+    "@ionic/react": "^9.0.15",
+    "@ionic/react-router": "^9.0.15",
+    "capacitor-secure-storage-plugin": "^0.15.0",
+    "ionicons": "^8.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^6.30.6",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "tar": "^8.1.2"
+  }
+}

@@ -11,9 +11,8 @@ psycopg2-binary==2.9.10
 django-extensions==3.2.3
 
 # ─── GeoDjango (PostGIS)
-# GDAL e GEOS devem ser instalados no SO:
+# GDAL e GEOS instalados via Docker (Dockerfile) ou no SO:
 # Ubuntu: apt-get install gdal-bin python3-gdal libgeos-dev libproj-dev
-# Docker: usar imagem postgis/postgis que já inclui
 
 # ─── Autenticação Social
 django-allauth==64.2.1
@@ -22,19 +21,6 @@ dj-rest-auth==6.0.0
 # ─── Upload e Armazenamento de Mídia
 Pillow==10.4.0
 python-magic==0.4.27       # Validação de MIME real
-
-# ─── Cache e Filas
-django-redis==5.4.0
-celery==5.4.0
-redis==5.2.1
-flower==2.0.1              # Monitoramento Celery (dev/staging)
-
-# ─── Push Notifications
-firebase-admin==6.6.0
-
-# ─── Email
-# Usa django.core.mail nativo (configurado via SMTP)
-sendgrid==6.11.0           # Opcional: SDK SendGrid
 
 # ─── Full-Text Search
 django-watson==1.6.3

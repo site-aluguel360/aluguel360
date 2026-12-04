@@ -127,24 +127,15 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
 
-# ── Redis (Cache + Celery)
-REDIS_URL = config('REDIS_URL', default='redis://localhost:6379/0')
-
+# ── Redis (Cache) — usando cache em memória local (sem Redis para facilitar execução)
 CACHES = {
     'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': REDIS_URL,
-        'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
-        'TIMEOUT': 300,
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
     }
 }
 
-# ── Celery
-CELERY_BROKER_URL = REDIS_URL
-CELERY_RESULT_BACKEND = REDIS_URL
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'America/Sao_Paulo'
+# ── Celery desabilitado — tarefas executadas de forma síncrona nos views
+# Para reativar: instalar celery, redis, django-redis e adicionar os containers no docker-compose
 
 # ── Media storage
 # Local storage is the only active backend in this codebase.

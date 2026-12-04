@@ -1,8 +1,10 @@
-from celery import shared_task
+import logging
+
 from django.db.models import Count, Sum
 
+logger = logging.getLogger(__name__)
 
-@shared_task
+
 def generate_thumbnail(media_id):
     from .models import Media
     media = Media.objects.get(pk=media_id)
@@ -12,7 +14,6 @@ def generate_thumbnail(media_id):
     return media.thumbnail_url
 
 
-@shared_task
 def update_storage_quota(user_id):
     from .models import Media, StorageQuota
     qs = Media.objects.filter(user_id=user_id)

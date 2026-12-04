@@ -62,10 +62,10 @@ class MediaViewSet(viewsets.ModelViewSet):
             media.url_optimized = stored.url
             media.save(update_fields=['thumbnail_url', 'url_optimized'])
         try:
-            generate_thumbnail.delay(str(media.id))
+            generate_thumbnail(str(media.id))
         except Exception:
             pass
-        update_storage_quota.delay(str(request.user.id))
+        update_storage_quota(str(request.user.id))
         return Response(MediaSerializer(media, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'])

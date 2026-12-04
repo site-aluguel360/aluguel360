@@ -41,7 +41,7 @@ class ListingViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         listing = serializer.save(owner=self.request.user)
-        calculate_quality_score_task.delay(str(listing.pk))
+        calculate_quality_score_task(str(listing.pk))
 
     def perform_destroy(self, instance):
         if instance.owner != self.request.user:
