@@ -1,7 +1,8 @@
-import { IonButton, IonContent, IonIcon, IonInput, IonInputPasswordToggle, IonItem, IonList, IonPage, IonText, useIonRouter } from '@ionic/react';
+import { IonButton, IonContent, IonIcon, IonInput, IonItem, IonList, IonPage, IonText, useIonRouter } from '@ionic/react';
 import { useState, type FormEvent } from 'react';
 import { messageOf } from '../../api/errors';
 import { useSession } from '../../auth/SessionContext';
+import { CampoSenha } from '../../components/CampoSenha';
 import { FieldError, OfflineBanner } from '../../components/States';
 import { isEmail } from '../../domain/validators';
 import { OFFLINE_ACTION_HINT, useOnline } from '../../hooks/useOnline';
@@ -40,7 +41,7 @@ export default function Login({ notice }: { notice?: string }) {
       <OfflineBanner show={!online} />
       <IonContent className="auth-page">
         <div className="auth-hero">
-          <img className="logo-dark" src="/logo-dark-bg.png" alt="Aluguel360" />
+          <img className="logo-dark" src="/logo-aluguel360.png" alt="Aluguel360" />
           <p>Área do proprietário</p>
         </div>
         <form onSubmit={submit} noValidate className="stack auth-card">
@@ -58,10 +59,7 @@ export default function Login({ notice }: { notice?: string }) {
             </IonItem>
             <FieldError msg={errors.email} />
             <IonItem>
-              <IonInput label="Senha" labelPlacement="stacked" type="password" autocomplete="current-password"
-                value={senha} onIonInput={(e) => setSenha(e.detail.value ?? '')}>
-                <IonInputPasswordToggle slot="end" />
-              </IonInput>
+              <CampoSenha label="Senha" autocomplete="current-password" value={senha} onChange={setSenha} />
             </IonItem>
             <FieldError msg={errors.senha} />
           </IonList>

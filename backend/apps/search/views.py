@@ -15,7 +15,7 @@ class SearchView(APIView):
         query = request.query_params.get('q', '').strip()
         if not query:
             return Response({'results': []})
-        listings = Listing.objects.filter(status=ListingStatus.PUBLICADO).filter(
+        listings = Listing.objects.filter(status=ListingStatus.PUBLICADO, property__deleted_at__isnull=True).filter(
             Q(titulo__icontains=query) | Q(descricao__icontains=query) | Q(property__cidade__icontains=query)
         ).select_related('property')[:20]
         return Response({'results': ListingListSerializer(listings, many=True, context={'request': request}).data})

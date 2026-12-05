@@ -1,3 +1,14 @@
+import type { Listing } from '../api/types';
+
+/** Foto de capa do anúncio: a destacada, ou a primeira; null quando não há foto. */
+export function coverOf(l: Listing): string | null {
+  const photos = l.medias.filter((m) => m.tipo === 'FOTO');
+  const p = photos.find((m) => m.is_highlight) ?? photos[0];
+  return p ? p.thumbnail_url ?? p.url_optimized : null;
+}
+
+export const titleOf = (l: Listing) => l.titulo?.trim() || 'Sem título';
+
 /**
  * Regras de mídia do servidor (media/views.py): fotos JPEG/PNG/WebP/HEIC até 10 MB;
  * vídeos MP4/MOV até 100 MB; 50 fotos e 5 vídeos por USUÁRIO; 30 envios por hora.

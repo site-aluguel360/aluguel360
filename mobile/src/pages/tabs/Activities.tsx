@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { messageOf } from '../../api/errors';
 import { notificationsApi } from '../../api/services';
 import type { AppNotification } from '../../api/types';
-import { BrandHeader, PageTitle } from '../../components/BrandHeader';
+import { SubHeader } from '../../components/SubHeader';
 import { EmptyState, ErrorState, LoadingList, OfflineBanner } from '../../components/States';
 import { relativeTime } from '../../domain/formatters';
 import { useOnline } from '../../hooks/useOnline';
@@ -49,7 +49,7 @@ export default function Activities() {
     // Só abre o anúncio se ele pertence ao usuário (está na carteira carregada).
     if (listingId) {
       await listingsStore.ensureLoaded();
-      if (listingsStore.find(listingId)) router.push(`/anuncio/${listingId}`);
+      if (listingsStore.find(listingId)) router.push(`/tabs/imoveis/${listingId}`);
     }
   }
 
@@ -67,12 +67,12 @@ export default function Activities() {
 
   return (
     <IonPage>
-      <BrandHeader />
+      <SubHeader title="Atividades" back="/tabs/inicio" />
       <OfflineBanner show={!online} cached={items.length > 0} />
       <IonContent>
         <IonRefresher slot="fixed" onIonRefresh={(e) => load().finally(() => e.detail.complete())}><IonRefresherContent /></IonRefresher>
         <div className="page-pad stack">
-          <PageTitle title="Atividades" subtitle="Novidades sobre os seus anúncios." />
+          <p className="muted">Novidades sobre os seus anúncios.</p>
           {status === 'loading' && <LoadingList rows={3} />}
           {status === 'error' && <ErrorState message={error} onRetry={() => { setStatus('loading'); void load(); }} />}
           {status === 'ready' && items.length === 0 && (

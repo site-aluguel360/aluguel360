@@ -1,150 +1,188 @@
-import { IonButton, IonContent, IonIcon, IonPage, IonRefresher, IonRefresherContent, useIonRouter } from '@ionic/react';
-import { businessOutline, chevronForward, homeOutline, informationCircleOutline } from 'ionicons/icons';
+import { IonButton, useIonRouter } from '@ionic/react';
+import { homeOutline } from 'ionicons/icons';
+import { Bell, Building2, Check, ChevronDown, Eye, Sparkles, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { ListingStatus } from '../../api/types';
-import { useSession } from '../../auth/SessionContext';
-import { BrandHeader } from '../../components/BrandHeader';
-import { ListingCard } from '../../components/ListingCard';
-import { EmptyState, ErrorState, LoadingList, OfflineBanner } from '../../components/States';
-import { firstName, todayLong } from '../../domain/formatters';
-import { useOnline } from '../../hooks/useOnline';
+import { DemoDataNote } from '../../components/DemoDataNote';
+import { EmptyState, ErrorState, LoadingList } from '../../components/States';
+import { formatBRL, toNumber } from '../../domain/formatters';
+import { barras, PERIODOS, type Periodo } from '../../domain/grafico';
+import { enderecoDe } from '../../domain/imovel';
+import { coverOf, titleOf } from '../../domain/media';
+import { useLeads } from '../../state/leadsStore';
 import { listingsStore, useListings } from '../../state/listingsStore';
+import { Capa, cartao, Logo, SeloStatus, Tela } from '../../ui/mk';
 
-const HOME_FILTERS: { value: ListingStatus | 'TODOS'; label: string }[] = [
-  { value: 'TODOS', label: 'Todos' },
-  { value: 'PUBLICADO', label: 'Publicados' },
-  { value: 'PAUSADO', label: 'Pausados' },
-  { value: 'RASCUNHO', label: 'Rascunhos' },
-];
+const inteiro = new Intl.NumberFormat('pt-BR');
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/**
- * Início — layout do mockup (aplicativo_projeto/referencias/home-aluguel360.png), com as
- * divergências decididas: sem "Em análise" (D-01), sem contador de mensagens (D-06),
- * textos com contraste AA (D-07) e rolagem única (D-08).
- * Totais calculados sobre /listings/mine/ (D-03).
- */
+/** "Aba Início" do mockup: painel estilo Google Ads, para 1 ou N imóveis. */
 export default function Home() {
-  const { user } = useSession();
   const router = useIonRouter();
-  const online = useOnline();
-  const { items, next, status, error } = useListings();
-  const [filter, setFilter] = useState<ListingStatus | 'TODOS'>('TODOS');
-
+  const { items, status, error } = useListings();
+  const leads = useLeads(items);
+  const [escopo, setEscopo] = useState('ALL');
+  const [aberto, setAberto] = useState(false);
+  const [periodo, setPeriodo] = useState<Periodo>('7d');
   useEffect(() => { void listingsStore.ensureLoaded(); }, []);
 
-  const count = (...s: ListingStatus[]) => items.filter((i) => s.includes(i.status)).length;
-  const total = items.length;
-  const published = count('PUBLICADO');
-  const paused = count('PAUSADO', 'EXPIRADO');
-  const drafts = count('RASCUNHO');
-  const rented = count('ALUGADO');
-  const segments = [
-    { label: 'Publicados', n: published, color: 'var(--a-highlight)' },
-    { label: 'Pausados', n: paused, color: 'var(--a-segPaused)' },
-    { label: 'Rascunhos', n: drafts, color: 'var(--a-segDraft)' },
-    { label: 'Alugados', n: rented, color: 'var(--a-onDark)' },
-  ].filter((s) => s.n > 0);
+  const varios = items.length > 1;
+  const alvo = varios ? items.find((l) => l.id === escopo) ?? null : null;
+  const noEscopo = alvo ? [alvo] : items;
+  const unico = items.length === 1 ? items[0] : null;
 
-  const recent = items.filter((l) => filter === 'TODOS' || l.status === filter).slice(0, 3);
+  const views = noEscopo.reduce((a, l) => a + l.views_count, 0);
+  const contatos = leads.filter((l) => noEscopo.some((i) => i.id === l.listingId)).length;
+  const alugados = noEscopo.filter((l) => l.status === 'ALUGADO').length;
+  const potencial = noEscopo
+    .filter((l) => l.status === 'PUBLICADO' || l.status === 'ALUGADO')
+    .reduce((a, l) => a + toNumber(l.aluguel), 0);
+  const notas = noEscopo.map((l) => l.quality_score).filter((n): n is number => n !== null);
+  const score = notas.length ? Math.round((notas.reduce((a, n) => a + n, 0) / notas.length) * 10) : null;
+  const grafico = barras(views, periodo);
+  const maior = Math.max(1, ...grafico.map((b) => b.views));
+  const semVideo = noEscopo.find((l) => !l.medias.some((m) => m.tipo === 'VIDEO') && l.status !== 'ALUGADO' && l.status !== 'EXPIRADO');
+  const abrir = (id: string) => router.push(`/tabs/imoveis/${id}`);
 
-  // "Precisa da sua atenção": só situações reais que pedem ação do proprietário.
-  const attention = [
-    drafts && { text: plural(drafts, 'cadastro não concluído', 'cadastros não concluídos'), filtro: 'RASCUNHO' },
-    count('PAUSADO') && { text: plural(count('PAUSADO'), 'anúncio pausado', 'anúncios pausados'), filtro: 'PAUSADO' },
-    count('EXPIRADO') && { text: plural(count('EXPIRADO'), 'anúncio expirado', 'anúncios expirados'), filtro: 'EXPIRADO' },
-  ].filter(Boolean) as { text: string; filtro: string }[];
+  const opcao = (id: string, texto: string) => {
+    const ativa = id === (alvo?.id ?? 'ALL');
+    return (
+      <button key={id} type="button" role="option" aria-selected={ativa} onClick={() => { setEscopo(id); setAberto(false); }}
+        className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 ${ativa ? 'bg-ice/50 font-bold text-brand' : 'text-ink'}`}>
+        <span className="truncate">{texto}</span>
+        {ativa && <Check className="w-3.5 h-3.5 text-brand shrink-0" />}
+      </button>
+    );
+  };
 
-  return (
-    <IonPage>
-      <BrandHeader />
-      <OfflineBanner show={!online} cached={items.length > 0} />
-      <IonContent>
-        <IonRefresher slot="fixed" onIonRefresh={(e) => listingsStore.refresh().finally(() => e.detail.complete())}>
-          <IonRefresherContent />
-        </IonRefresher>
-        <div className="page-pad home">
-          <div className="greeting">
-            <p className="date">{todayLong()}</p>
-            <h1>Olá{user?.nome ? `, ${firstName(user.nome)}` : ''}!</h1>
-            <p className="muted">Tudo sob controle com seus imóveis?</p>
-          </div>
+  const topo = (
+    <div className="relative z-20 bg-brand pt-topo pb-4 px-4 rounded-b-[24px] shadow-sm space-y-3">
+      <div className="flex items-center justify-between">
+        <Logo />
+        <button type="button" onClick={() => router.push('/tabs/interessados')} aria-label="Contatos recebidos"
+          className="relative p-2.5 rounded-full bg-white/10 text-white">
+          <Bell className="w-4 h-4" />
+          {leads.some((l) => l.naoLido) && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-teal" />}
+        </button>
+      </div>
 
-          {status === 'loading' && <LoadingList rows={2} />}
-          {status === 'error' && !items.length && <ErrorState message={error ?? ''} onRetry={() => listingsStore.refresh()} />}
-
-          {(status === 'ready' || items.length > 0) && total === 0 && (
-            <EmptyState icon={homeOutline} title="Você ainda não cadastrou imóveis"
-              text="Cadastre seu primeiro imóvel. Você pode salvar e continuar depois."
-              action={<IonButton onClick={() => router.push('/cadastro')} disabled={!online}>Cadastrar imóvel</IonButton>} />
-          )}
-
-          {total > 0 && (
-            <>
-              <section className="portfolio" aria-label="Resumo da carteira">
-                <div className="portfolio-head">
-                  <div>
-                    <p className="portfolio-label">Minha carteira de imóveis</p>
-                    <p className="total">{String(total).padStart(2, '0')}{next ? '+' : ''} {total === 1 && !next ? 'imóvel' : 'imóveis'}</p>
-                  </div>
-                  <IonIcon icon={businessOutline} aria-hidden="true" />
-                </div>
-                <div className="portfolio-divider" />
-                <div className="segbar" aria-hidden="true">
-                  {segments.map((s) => <span key={s.label} style={{ flex: s.n, background: s.color }} />)}
-                </div>
-                <div className="seg-legend">
-                  {segments.map((s) => (
-                    <span key={s.label}><span className="dot" style={{ background: s.color }} />{s.label} ({s.n})</span>
-                  ))}
-                </div>
-              </section>
-
-              <button type="button" className="soft-card" onClick={() => router.push('/cadastro')} disabled={!online}>
-                <span className="soft-icon" aria-hidden="true"><IonIcon icon={homeOutline} /></span>
-                <span className="soft-text">
-                  <strong>Cadastrar novo imóvel</strong>
-                  <span>Publique de forma simples e guiada.</span>
-                </span>
-                <IonIcon icon={chevronForward} aria-hidden="true" />
-              </button>
-
-              <div className="section-head">
-                <h2>Meus imóveis</h2>
-                <button type="button" className="link" onClick={() => router.push('/tabs/imoveis')}>
-                  Ver todos <IonIcon icon={chevronForward} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="pills" role="group" aria-label="Filtrar por situação">
-                {HOME_FILTERS.map((f) => (
-                  <button key={f.value} type="button" className={`pill ${filter === f.value ? 'active' : ''}`}
-                    aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>{f.label}</button>
-                ))}
-              </div>
-              <div className="stack">
-                {recent.length === 0 && <p className="muted">Nenhum imóvel nesta situação.</p>}
-                {recent.map((l) => (
-                  <ListingCard key={l.id} listing={l} onOpen={() => router.push(`/anuncio/${l.id}`)}
-                    onEdit={() => router.push(`/cadastro/${l.id}`)} />
-                ))}
-              </div>
-
-              {attention.length > 0 && (
-                <button type="button" className="soft-card attention-card" style={{ marginTop: 16 }}
-                  onClick={() => router.push(`/tabs/imoveis?filtro=${attention[0].filtro}`)}>
-                  <IonIcon className="attention-icon" icon={informationCircleOutline} aria-hidden="true" />
-                  <span className="soft-text">
-                    <strong>Precisa da sua atenção</strong>
-                    <span>{attention.map((a) => a.text).join(' · ')}</span>
-                  </span>
-                  <IonIcon icon={chevronForward} aria-hidden="true" />
-                </button>
-              )}
-            </>
+      {varios && (
+        <div className="relative">
+          <button type="button" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
+            className="w-full px-3 py-2.5 rounded-[12px] bg-white/12 !border border-white/15 text-white flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="truncate">{alvo ? titleOf(alvo) : `Todos os imóveis (${items.length} unidades)`}</span>
+            <ChevronDown className="w-4 h-4 text-teal shrink-0" />
+          </button>
+          {aberto && (
+            <div role="listbox" className="absolute left-0 right-0 mt-1.5 bg-white rounded-[14px] shadow-xl py-1.5 z-30 max-h-56 overflow-y-auto">
+              {opcao('ALL', `Todos os imóveis (${items.length})`)}
+              {items.map((l) => opcao(l.id, titleOf(l)))}
+            </div>
           )}
         </div>
-      </IonContent>
-    </IonPage>
+      )}
+
+      <div className="flex gap-1.5" role="group" aria-label="Período">
+        {PERIODOS.map((p) => (
+          <button key={p.id} type="button" aria-pressed={periodo === p.id} onClick={() => setPeriodo(p.id)}
+            className={`px-3 py-1.5 rounded-full text-[11px] ${periodo === p.id ? 'bg-teal text-brand font-bold' : 'bg-white/10 text-ice font-semibold'}`}>
+            {p.rotulo}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <Tela topo={topo} atualizar={listingsStore.refresh}>
+      {status === 'loading' && <LoadingList rows={2} />}
+      {status === 'error' && !items.length && <ErrorState message={error ?? ''} onRetry={listingsStore.refresh} />}
+      {status === 'ready' && !items.length && (
+        <EmptyState icon={homeOutline} title="Você ainda não anunciou imóveis" text="Anuncie o primeiro em 6 passos."
+          action={<IonButton onClick={() => router.push('/tabs/anunciar')}>Anunciar imóvel</IonButton>} />
+      )}
+
+      {items.length > 0 && (
+        <>
+          {unico && (
+            <div className={`${cartao} p-3.5 space-y-2.5`}>
+              <div className="flex items-center gap-3">
+                <Capa url={coverOf(unico)} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <SeloStatus status={unico.status} className="text-[10px]" />
+                    <span className="text-xs font-bold text-brand">{formatBRL(unico.aluguel)}/mês</span>
+                  </div>
+                  <h2 className="text-xs font-bold text-ink truncate mt-1">{titleOf(unico)}</h2>
+                  <p className="text-[10px] text-soft truncate">{enderecoDe(unico)}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onClick={() => abrir(unico.id)} className="py-2 rounded-full bg-brand text-white text-[11px] font-bold">Editar Anúncio</button>
+                <button type="button" onClick={() => router.push(`/previa/${unico.id}`)} className="py-2 rounded-full bg-ice text-brand text-[11px] font-bold">Ver como inquilino</button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <Kpi rotulo="Visualizações" Icone={Eye} valor={inteiro.format(views)} nota="Total acumulado" />
+            <Kpi rotulo="Contatos (Leads)" Icone={Users} valor={inteiro.format(contatos)} nota="WhatsApp + Chat" />
+            <Kpi rotulo="Ocupação" Icone={Building2} valor={`${Math.round((alugados / noEscopo.length) * 100)}%`}
+              nota={`${alugados} de ${noEscopo.length} alugado${alugados === 1 ? '' : 's'}`} />
+            <Kpi rotulo="Potencial Mensal" Icone={Wallet} valor={formatBRL(potencial)} nota="Aluguéis ativos" destaque />
+          </div>
+
+          <div className={`${cartao} p-4`}>
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="text-xs font-bold text-ink">Desempenho dos Anúncios</h3>
+                <p className="text-[10px] text-soft">Visualizações por período</p>
+              </div>
+              {score !== null && <span className="px-2 py-0.5 rounded-full bg-ice/60 text-brand text-[10px] font-bold">Score {score}%</span>}
+            </div>
+            <div className="flex gap-2 items-end h-28 pt-2">
+              {grafico.map((b) => (
+                <div key={b.rotulo} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                  <span className="text-[9px] font-bold text-brand">{b.views}</span>
+                  <div className="w-full bg-canvas rounded-t-md h-20 flex items-end overflow-hidden">
+                    <div className="w-full bg-teal rounded-t-md transition-all duration-300"
+                      style={{ height: `${b.views ? Math.max(18, (b.views / maior) * 100) : 0}%` }} />
+                  </div>
+                  <span className="text-[9px] text-soft font-medium">{b.rotulo}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {semVideo && (
+            <div className="bg-white p-3.5 rounded-[16px] !border border-teal/50 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-ice text-brand flex items-center justify-center shrink-0"><Sparkles className="w-4 h-4" /></div>
+              <div className="flex-1 min-w-0">
+                <div className="text-xs font-bold text-brand">Oportunidade de Destaque</div>
+                <p className="text-[11px] text-soft leading-snug mt-0.5">
+                  Adicione um vídeo tour em <span className="font-semibold text-ink">{titleOf(semVideo)}</span> para receber até 2x mais contatos.
+                </p>
+                <button type="button" onClick={() => abrir(semVideo.id)} className="mt-2 px-3 py-1.5 rounded-full bg-brand text-white text-[10px] font-bold">
+                  Otimizar anúncio agora
+                </button>
+              </div>
+            </div>
+          )}
+
+          <DemoDataNote text="Contatos são de demonstração, e a divisão do gráfico por período é ilustrativa: a API ainda não informa esses dados." />
+        </>
+      )}
+    </Tela>
+  );
+}
+
+function Kpi({ rotulo, Icone, valor, nota, destaque }: { rotulo: string; Icone: LucideIcon; valor: string; nota: string; destaque?: boolean }) {
+  return (
+    <div className={`${cartao} p-3.5`}>
+      <div className="flex items-center justify-between text-soft mb-1">
+        <span className="text-[11px] font-medium">{rotulo}</span>
+        <Icone className="w-3.5 h-3.5 text-teal" />
+      </div>
+      <div className={`font-bold ${destaque ? 'text-base text-brand' : 'text-lg text-ink'}`}>{valor}</div>
+      <div className="text-[10px] text-soft mt-0.5">{nota}</div>
+    </div>
   );
 }

@@ -1,7 +1,8 @@
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonInputPasswordToggle, IonItem, IonList, IonPage, IonTitle, IonToolbar, useIonRouter } from '@ionic/react';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonList, IonPage, IonTitle, IonToolbar, useIonRouter } from '@ionic/react';
 import { useState, type FormEvent } from 'react';
 import { ApiError, messageOf } from '../../api/errors';
 import { authApi } from '../../api/services';
+import { CampoSenha } from '../../components/CampoSenha';
 import { FieldError } from '../../components/States';
 import { isEmail, isOtp } from '../../domain/validators';
 import { useOnline } from '../../hooks/useOnline';
@@ -105,17 +106,11 @@ export default function Recover() {
             <p>Crie sua nova senha.</p>
             <IonList lines="full">
               <IonItem>
-                <IonInput label="Nova senha (mínimo 8 caracteres)" labelPlacement="stacked" type="password" autocomplete="new-password"
-                  value={senha} onIonInput={(e) => setSenha(e.detail.value ?? '')}>
-                  <IonInputPasswordToggle slot="end" />
-                </IonInput>
+                <CampoSenha label="Nova senha (mínimo 8 caracteres)" autocomplete="new-password" value={senha} onChange={setSenha} />
               </IonItem>
               <FieldError msg={err.nova_senha} />
               <IonItem>
-                <IonInput label="Repita a nova senha" labelPlacement="stacked" type="password" autocomplete="new-password"
-                  value={confirma} onIonInput={(e) => setConfirma(e.detail.value ?? '')}>
-                  <IonInputPasswordToggle slot="end" />
-                </IonInput>
+                <CampoSenha label="Repita a nova senha" autocomplete="new-password" value={confirma} onChange={setConfirma} />
               </IonItem>
               <FieldError msg={err.confirmar_nova_senha} />
             </IonList>

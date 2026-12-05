@@ -1,13 +1,13 @@
 import { request, upload } from './client';
 import type {
   Address, AddressInput, AppNotification, CursorPage, Listing, ListingInput, LoginResponse, Me, Media,
-  Property, PropertyInput, Quota, UserSession,
+  Property, PropertyInput, Quota, UserSession, UserStats,
 } from './types';
 
 /**
  * Um método por endpoint USADO pelo app (Matriz A.2). Nenhuma tela chama fetch diretamente.
- * Não usados de propósito: /users/me/stats/ (D-03), GET /listings/{id}/ (só acha PUBLICADO e
- * infla views — F-04), /auth/register/ (D-10), /auth/devices/* (push bloqueado — D-09).
+ * Não usados de propósito: GET /listings/{id}/ (só acha PUBLICADO e infla views — F-04),
+ * /auth/register/ (D-10), /auth/devices/* (push bloqueado — D-09).
  */
 
 export const authApi = {
@@ -25,8 +25,18 @@ export const authApi = {
     }),
 };
 
+export const healthApi = {
+  /**
+   * Acorda a API e confirma que ela responde. A hospedagem suspende instâncias ociosas e o
+   * primeiro acesso pode levar perto de um minuto — daí o tempo limite bem maior que o padrão.
+   */
+  warmup: (signal?: AbortSignal) =>
+    request<unknown>('/listings/?page_size=1', { auth: false, signal, timeoutMs: 90000 }),
+};
+
 export const usersApi = {
   me: () => request<Me>('/users/me/'),
+  stats: () => request<UserStats>('/users/me/stats/'),
   updateMe: (data: Partial<Pick<Me, 'nome' | 'telefone' | 'data_nascimento'>>) =>
     request<Me>('/users/me/', { method: 'PATCH', body: data }),
   deleteMe: () => request<void>('/users/me/', { method: 'DELETE' }),
@@ -41,7 +51,6 @@ export const usersApi = {
 export const listingsApi = {
   /** Segue o `next` devolvido pelo servidor; nunca monta cursor (V.8). */
   mine: (next?: string | null) => request<CursorPage<Listing>>(next ?? '/listings/mine/?page_size=50'),
-  create: (data: ListingInput) => request<Listing>('/listings/', { method: 'POST', body: data }),
   update: (id: string, data: ListingInput) => request<Listing>(`/listings/${id}/`, { method: 'PATCH', body: data }),
   publish: (id: string) => request<{ message: string }>(`/listings/${id}/publish/`, { method: 'POST' }),
   pause: (id: string) => request<{ message: string }>(`/listings/${id}/pause/`, { method: 'POST' }),
@@ -50,7 +59,8 @@ export const listingsApi = {
 };
 
 export const propertiesApi = {
-  create: (data: PropertyInput) => request<Property>('/properties/', { method: 'POST', body: data }),
+  /** Só os imóveis do próprio usuário. */
+  list: (next?: string | null) => request<CursorPage<Property>>(next ?? '/properties/?page_size=50'),
   update: (id: string, data: PropertyInput) => request<Property>(`/properties/${id}/`, { method: 'PATCH', body: data }),
   remove: (id: string) => request<void>(`/properties/${id}/`, { method: 'DELETE' }),
 };
@@ -81,7 +91,7 @@ export const notificationsApi = {
   readAll: () => request<{ updated: number }>('/notifications/read-all/', { method: 'POST' }),
 };
 
-/** ViaCEP é consultado no cliente (como no web, src/lib/viacep.js); falha nunca bloqueia o cadastro. */
+/** ViaCEP é consultado no cliente (como no web, src/lib/viacep.js); falha nunca bloqueia o preenchimento. */
 export async function lookupCep(cep: string, signal?: AbortSignal) {
   const digits = cep.replace(/\D/g, '');
   if (digits.length !== 8) return null;

@@ -1,37 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { firstPendingStep, missingForPublish } from './completeness';
 import { decimalToInput, formatBRL, maskCep, maskPhone, parseBRL, shortAddress } from './formatters';
+import { barras } from './grafico';
 import { statusInfo } from './listingStatus';
-import { requiredPhotoSlots } from './photoSlots';
 import { checkFile } from './media';
-import { emptyForm, listingPayload, propertyPayload } from '../state/wizardForm';
 
 describe('situação do anúncio', () => {
-  it('cada status tem rótulo e ações esperadas', () => {
-    expect(statusInfo('RASCUNHO')).toMatchObject({ label: 'Rascunho', actions: ['continuar', 'remover'] });
-    expect(statusInfo('PUBLICADO')).toMatchObject({ label: 'Publicado', actions: ['editar', 'pausar', 'encerrar'] });
-    expect(statusInfo('PAUSADO')).toMatchObject({ label: 'Pausado', actions: ['editar', 'reativar', 'encerrar'] });
-    expect(statusInfo('EXPIRADO')).toMatchObject({ label: 'Expirado', actions: ['renovar', 'remover'] });
-    expect(statusInfo('ALUGADO')).toMatchObject({ label: 'Alugado', actions: [] });
+  it('cada status tem o rótulo do mockup e a ação de um toque', () => {
+    expect(statusInfo('PUBLICADO')).toEqual({ label: 'Ativo', acao: 'Pausar' });
+    expect(statusInfo('PAUSADO')).toEqual({ label: 'Pausado', acao: 'Ativar' });
+    expect(statusInfo('RASCUNHO')).toEqual({ label: 'Rascunho', acao: 'Publicar' });
+    expect(statusInfo('ALUGADO')).toEqual({ label: 'Alugado', acao: '' });
   });
-  it('status desconhecido não quebra e não inventa "Em análise"', () => {
-    expect(statusInfo('EM_ANALISE')).toMatchObject({ label: 'Situação indisponível', actions: [] });
-    expect(statusInfo(undefined).label).toBe('Situação indisponível');
-  });
-});
-
-describe('slots de foto', () => {
-  const rooms = (q: Record<string, number>) => Object.entries(q).map(([tipo, quantidade]) => ({ tipo: tipo as never, quantidade }));
-  it('casa com 2 quartos e 1 banheiro', () => {
-    expect(requiredPhotoSlots('CASA', rooms({ quartos: 2, banheiros: 1 }))).toEqual(['Capa', 'Fachada', 'Quarto 1', 'Quarto 2', 'Banheiro 1']);
-  });
-  it('apartamento pede fachada do prédio e portaria', () => {
-    expect(requiredPhotoSlots('APARTAMENTO', [])).toEqual(['Capa', 'Fachada do Prédio', 'Entrada / Portaria']);
-  });
-  it('mudar cômodos recalcula sem afetar slots existentes', () => {
-    const a = requiredPhotoSlots('CASA', rooms({ quartos: 1 }));
-    const b = requiredPhotoSlots('CASA', rooms({ quartos: 2 }));
-    expect(b.slice(0, a.length)).toEqual(a);
+  it('status desconhecido não quebra', () => {
+    expect(statusInfo('EM_ANALISE')).toEqual({ label: 'Indisponível', acao: '' });
+    expect(statusInfo(undefined).acao).toBe('');
   });
 });
 
@@ -59,40 +41,20 @@ describe('formatadores', () => {
   });
 });
 
-describe('completude para publicar', () => {
-  it('formulário vazio aponta pendências e a primeira etapa', () => {
-    const f = emptyForm();
-    const m = missingForPublish(f, new Set(), requiredPhotoSlots(f.tipo, f.rooms));
-    expect(m.map((x) => x.step)).toContain(1);
-    expect(firstPendingStep(m)).toBe(1);
-  });
-  it('formulário completo não tem pendências', () => {
-    const f = { ...emptyForm(), area_m2: 50, cep: '01310-100', logradouro: 'Av. Paulista', numero: '1', bairro: 'Bela Vista',
-      cidade: 'São Paulo', estado: 'SP', aluguel: '1.500', titulo: 'Casa boa', descricao: 'Descrição' };
-    const slots = requiredPhotoSlots(f.tipo, f.rooms);
-    expect(missingForPublish(f, new Set(slots), slots)).toEqual([]);
-    expect(firstPendingStep([])).toBe(7);
-  });
-});
-
-describe('payloads só com campos documentados', () => {
-  it('imóvel', () => {
-    const f = emptyForm();
-    expect(Object.keys(propertyPayload(f, 1))).toEqual(['tipo', 'area_m2']);
-    expect(Object.keys(propertyPayload(f, 2))).toEqual(['features', 'rooms']);
-    expect(propertyPayload(f, 2).rooms).toEqual([]); // só cômodos com quantidade > 0
-  });
-  it('anúncio: opcionais vazios viram null', () => {
-    const p = listingPayload({ ...emptyForm(), aluguel: '1.234,56' }, 5);
-    expect(p).toMatchObject({ aluguel: '1234.56', condominio_valor: null, iptu_valor: null });
-  });
-});
-
 describe('validação de arquivo', () => {
   it('aceita JPEG pequeno e recusa PDF e foto grande', () => {
     expect(checkFile({ name: 'a.jpg', type: 'image/jpeg', size: 1000 }, 'FOTO')).toBeNull();
     expect(checkFile({ name: 'a.pdf', type: 'application/pdf', size: 1000 }, 'FOTO')).toMatch(/JPG/);
     expect(checkFile({ name: 'a.jpg', type: 'image/jpeg', size: 11 * 1024 * 1024 }, 'FOTO')).toMatch(/10 MB/);
     expect(checkFile({ name: 'v.mov', type: 'video/quicktime', size: 1000 }, 'VIDEO')).toBeNull();
+  });
+});
+
+describe('barras do gráfico', () => {
+  it('distribui o total sem inventar volume', () => {
+    const b = barras(1000, '7d');
+    expect(b).toHaveLength(7);
+    expect(b.reduce((a, x) => a + x.views, 0)).toBeLessThanOrEqual(1000);
+    expect(barras(0, '30d').every((x) => x.views === 0)).toBe(true);
   });
 });

@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { configureSession, getRefreshToken, setTokens } from '../api/client';
 import { ApiError } from '../api/errors';
-import { authApi, usersApi } from '../api/services';
+import { authApi, healthApi, usersApi } from '../api/services';
 import type { Me } from '../api/types';
 import { listingsStore } from '../state/listingsStore';
-import { propertyLinks } from '../state/propertyLinks';
+import { vinculos } from '../features/anunciar/vinculos';
+import { leadsStore } from '../state/leadsStore';
 import { tokenStore } from './tokenStore';
 
 export type SessionStatus = 'starting' | 'unreachable' | 'anonymous' | 'authenticated' | 'expired';
@@ -28,7 +29,8 @@ async function wipeLocal() {
   setTokens(null);
   await tokenStore.clear();
   listingsStore.reset();
-  propertyLinks.clear();
+  leadsStore.reset();
+  vinculos.limpar();
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -44,11 +46,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /** Splash: 1 requisição (GET /users/me/) decide Início ou Login. Sem loop. */
+  /**
+   * Splash: acorda a API e então decide Início ou Login. Sem loop.
+   * O warm-up vale também para quem ainda não entrou: assim a espera pela instância suspensa
+   * acontece na splash, com o vídeo da marca, e não no primeiro toque em "Entrar".
+   */
   const bootstrap = useCallback(async () => {
     setStatus('starting');
     setStartupError(null);
     const tokens = await tokenStore.load();
+    try {
+      await healthApi.warmup();
+    } catch (e) {
+      // Resposta de erro ainda significa servidor de pé; só a falha de rede impede seguir.
+      if (e instanceof ApiError && e.status === 0) {
+        setStartupError(e.message);
+        setStatus('unreachable');
+        return;
+      }
+    }
     if (!tokens) { setStatus('anonymous'); return; }
     setTokens(tokens);
     try {

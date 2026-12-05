@@ -25,6 +25,7 @@ describe('tokens', () => {
       [colors.onDark, colors.primary], [colors.warning, colors.warningBg], [colors.danger, colors.dangerBg],
       [colors.textPrimary, colors.successBg], [colors.textPrimary, colors.neutralBg], [colors.primary, colors.surface],
       [colors.textPrimary, colors.actionSoft], [colors.textSecondary, colors.actionSoft], [colors.actionDark, colors.actionSoft], [colors.actionDark, colors.surface], [colors.textPrimary, colors.highlight], [colors.textPrimary, colors.muted], [colors.danger, colors.surface], [colors.primary, colors.successBg],
+      [colors.onDark, colors.dangerSolid], [colors.onDark, colors.whatsapp], [colors.textPrimary, colors.iceCyan], [colors.primary, colors.iceCyan], [colors.onDark, colors.actionDark],
     ];
     for (const [fg, bg] of pairs) expect(contrast(fg, bg), `${fg} sobre ${bg}`).toBeGreaterThanOrEqual(4.5);
   });

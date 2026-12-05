@@ -11,16 +11,18 @@ class PropertyRoomSerializer(serializers.ModelSerializer):
 
 
 class PropertySerializer(serializers.ModelSerializer):
+    # Cadastro em etapas: o cliente salva rascunho a cada passo e pode limpar um campo opcional.
+    # Por isso os textos aceitam string vazia (allow_blank) — sem isso, enviar '' devolvia 400.
     tipo = serializers.CharField(required=False, default='OUTRO')
     area_m2 = serializers.FloatField(required=False, default=0)
-    cep = serializers.CharField(required=False, default='')
-    logradouro = serializers.CharField(required=False, default='')
-    numero = serializers.CharField(required=False, default='')
-    bairro = serializers.CharField(required=False, default='')
-    cidade = serializers.CharField(required=False, default='')
-    estado = serializers.CharField(required=False, default='')
-    complemento = serializers.CharField(required=False, default='')
-    referencia = serializers.CharField(required=False, default='')
+    cep = serializers.CharField(required=False, default='', allow_blank=True)
+    logradouro = serializers.CharField(required=False, default='', allow_blank=True)
+    numero = serializers.CharField(required=False, default='', allow_blank=True)
+    bairro = serializers.CharField(required=False, default='', allow_blank=True)
+    cidade = serializers.CharField(required=False, default='', allow_blank=True)
+    estado = serializers.CharField(required=False, default='', allow_blank=True)
+    complemento = serializers.CharField(required=False, default='', allow_blank=True)
+    referencia = serializers.CharField(required=False, default='', allow_blank=True)
     features = serializers.JSONField(required=False, default=dict)
     rooms = PropertyRoomSerializer(many=True, required=False)
 

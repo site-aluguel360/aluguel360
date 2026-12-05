@@ -92,16 +92,17 @@ class ListingDetailSerializer(serializers.ModelSerializer):
 
 
 class ListingWriteSerializer(serializers.ModelSerializer):
-    titulo = serializers.CharField(required=False, default='')
-    descricao = serializers.CharField(required=False, default='')
-    extra_info = serializers.CharField(required=False, default='')
+    # Como em PropertySerializer: o cadastro é salvo por etapas e textos opcionais podem vir vazios.
+    titulo = serializers.CharField(required=False, default='', allow_blank=True)
+    descricao = serializers.CharField(required=False, default='', allow_blank=True)
+    extra_info = serializers.CharField(required=False, default='', allow_blank=True)
     aluguel = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, default=0)
     negociavel = serializers.BooleanField(required=False, default=False)
     condominio_valor = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True, default=None)
     condominio_incluido = serializers.BooleanField(required=False, default=False)
     iptu_valor = serializers.DecimalField(max_digits=10, decimal_places=2, required=False, allow_null=True, default=None)
     iptu_incluido = serializers.BooleanField(required=False, default=False)
-    outras_taxas = serializers.CharField(required=False, default='')
+    outras_taxas = serializers.CharField(required=False, default='', allow_blank=True)
     garantia = serializers.ChoiceField(choices=GarantiaType.choices, required=False, default=GarantiaType.SEM_GARANTIA)
 
     class Meta:

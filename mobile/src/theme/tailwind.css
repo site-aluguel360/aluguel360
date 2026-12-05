@@ -1,0 +1,42 @@
+/*
+ * Tailwind para as telas do mockup. Os estilos do Ionic entram numa camada abaixo das
+ * utilidades; sem o preflight do Tailwind, o reset vale só dentro de `.mk`.
+ */
+@layer theme, ionic, base, utilities;
+
+@import '@ionic/react/css/core.css' layer(ionic);
+@import '@ionic/react/css/normalize.css' layer(ionic);
+@import '@ionic/react/css/structure.css' layer(ionic);
+@import '@ionic/react/css/typography.css' layer(ionic);
+@import '@ionic/react/css/padding.css' layer(ionic);
+@import '@ionic/react/css/display.css' layer(ionic);
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Nomes do mockup apontando para os tokens (src/theme/tokens.ts). */
+@theme inline {
+  --color-brand: var(--a-primary);
+  --color-brandhover: var(--a-mockSlate);
+  --color-teal: var(--a-highlight);
+  --color-ice: var(--a-iceCyan);
+  --color-canvas: var(--a-background);
+  --color-ink: var(--a-mockInk);
+  --color-soft: var(--a-textSecondary);
+  --color-coral: var(--a-mockCoral);
+  --color-wa: var(--a-mockWhatsapp);
+  --color-waink: var(--a-mockWhatsappInk);
+}
+
+@utility pt-topo {
+  padding-top: calc(env(safe-area-inset-top) + 16px);
+}
+
+@layer base {
+  .mk, .mk * { box-sizing: border-box; border: 0 solid; }
+  .mk :where(h1, h2, h3, p) { margin: 0; font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: normal; }
+  .mk :where(button, input, select, textarea) { margin: 0; padding: 0; background: transparent; color: inherit; font: inherit; }
+  .mk :where(button) { cursor: pointer; }
+  .mk :where(button:disabled) { cursor: default; }
+  .mk :where(img, svg) { display: block; }
+  .mk :where(input, textarea, select) { outline-color: var(--a-highlight); }
+}

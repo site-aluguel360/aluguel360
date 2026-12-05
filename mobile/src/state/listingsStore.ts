@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { listingsApi } from '../api/services';
 import type { Listing } from '../api/types';
+import { excluidos } from './excluidos';
 
 /**
  * Carteira do proprietário (/listings/mine/), compartilhada por Início, Imóveis e Detalhe.
@@ -33,7 +34,7 @@ export const listingsStore = {
     if (inflight) return inflight;
     emit({ status: state.items.length ? state.status : 'loading', error: null });
     inflight = listingsApi.mine()
-      .then((page) => emit({ items: page.results, next: page.next, status: 'ready', loadedAt: Date.now(), moreError: null }))
+      .then((page) => emit({ items: excluidos.filtrar(page.results), next: page.next, status: 'ready', loadedAt: Date.now(), moreError: null }))
       .catch((e: Error) => emit({ status: 'error', error: e.message }))
       .finally(() => { inflight = null; });
     return inflight;
@@ -51,7 +52,7 @@ export const listingsStore = {
     try {
       const page = await listingsApi.mine(state.next);
       const known = new Set(state.items.map((i) => i.id));
-      emit({ items: [...state.items, ...page.results.filter((i) => !known.has(i.id))], next: page.next, loadingMore: false });
+      emit({ items: [...state.items, ...excluidos.filtrar(page.results).filter((i) => !known.has(i.id))], next: page.next, loadingMore: false });
     } catch (e) {
       emit({ loadingMore: false, moreError: (e as Error).message });
     }

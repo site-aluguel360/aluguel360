@@ -83,7 +83,9 @@ class FavoritesView(generics.ListAPIView):
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False) or not self.request.user.is_authenticated:
             return Listing.objects.none()
-        return Listing.objects.filter(favorites__user=self.request.user).select_related('property')
+        # Excluídos (EXPIRADO ou de imóvel excluído) somem também de quem os favoritou.
+        return (Listing.objects.filter(favorites__user=self.request.user, property__deleted_at__isnull=True)
+                .exclude(status=ListingStatus.EXPIRADO).select_related('property'))
 
     def get_serializer_class(self):
         from apps.listings.serializers import ListingListSerializer

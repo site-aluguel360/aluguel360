@@ -27,7 +27,8 @@ class ListingViewSet(viewsets.ModelViewSet):
         base = Listing.objects.select_related('property', 'owner').prefetch_related('property__rooms', 'media')
         if self.action in ('mine', 'create', 'update', 'partial_update', 'destroy', 'publish', 'pause'):
             return base.filter(owner=self.request.user)
-        return base.filter(status=ListingStatus.PUBLICADO)
+        # O que o inquilino enxerga: só publicados, e nunca de um imóvel excluído.
+        return base.filter(status=ListingStatus.PUBLICADO, property__deleted_at__isnull=True)
 
     def get_serializer_class(self):
         if self.action == 'list':
@@ -76,6 +77,8 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = self.get_object()
         if listing.owner != request.user:
             return Response({'error': 'Sem permissão.'}, status=status.HTTP_403_FORBIDDEN)
+        if listing.property.deleted_at:
+            return Response({'error': 'Este imóvel foi excluído e não pode ser publicado.'}, status=status.HTTP_400_BAD_REQUEST)
         now = timezone.now()
         listing.status, listing.published_at, listing.expires_at = ListingStatus.PUBLICADO, now, now + timedelta(days=90)
         listing.save(update_fields=['status', 'published_at', 'expires_at'])

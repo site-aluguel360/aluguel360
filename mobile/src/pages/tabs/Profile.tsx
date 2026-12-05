@@ -1,7 +1,7 @@
 import { IonContent, IonIcon, IonPage, useIonAlert, useIonRouter } from '@ionic/react';
-import { chevronForward, createOutline, homeOutline, lockClosedOutline, logOutOutline, personOutline, trashOutline, locationOutline } from 'ionicons/icons';
+import { chevronForward, createOutline, homeOutline, lockClosedOutline, logOutOutline, personOutline, trashOutline, locationOutline, notificationsOutline } from 'ionicons/icons';
 import { useSession } from '../../auth/SessionContext';
-import { BrandHeader } from '../../components/BrandHeader';
+import { SubHeader } from '../../components/SubHeader';
 import { formatDate, initials, maskPhone } from '../../domain/formatters';
 
 /** Perfil no estilo da área "Minha conta" do site. Só itens com suporte real na API. */
@@ -18,6 +18,7 @@ export default function Profile() {
 
   const incomplete = !user?.telefone || !user?.data_nascimento;
   const items = [
+    { icon: notificationsOutline, label: 'Atividades', to: '/tabs/atividades' },
     { icon: personOutline, label: 'Dados pessoais', to: '/perfil/editar' },
     { icon: locationOutline, label: 'Endereços', to: '/perfil/enderecos' },
     { icon: homeOutline, label: 'Meus imóveis', to: '/tabs/imoveis' },
@@ -26,7 +27,7 @@ export default function Profile() {
 
   return (
     <IonPage>
-      <BrandHeader />
+      <SubHeader title="Perfil" back="/tabs/inicio" />
       <IonContent>
         <div className="page-pad">
           <section className="profile-head">
