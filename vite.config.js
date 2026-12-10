@@ -11,4 +11,14 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  server: {
+    proxy: {
+      // O backend do Render não libera CORS para localhost; o proxy evita o bloqueio.
+      "/api": {
+        target: process.env.VITE_API_PROXY_TARGET || "https://aluguel360-backend.onrender.com",
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
 })

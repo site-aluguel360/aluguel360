@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/$/, "");
 
 const ACCESS_TOKEN_KEY = "aluguel360.access_token";
 const REFRESH_TOKEN_KEY = "aluguel360.refresh_token";
@@ -26,6 +26,10 @@ function getErrorMessage(payload, fallback) {
   if (!payload) return fallback;
   if (typeof payload === "string") return payload;
   if (payload.detail) return payload.detail;
+  if (payload.details && typeof payload.details === "object") {
+    const firstDetail = Object.values(payload.details).flat(Infinity).find((value) => typeof value === "string");
+    if (firstDetail) return firstDetail;
+  }
   if (payload.error) return typeof payload.error === "string" ? payload.error : JSON.stringify(payload.error);
   if (payload.message) return payload.message;
   const first = Object.values(payload).flat(Infinity).find((value) => typeof value === "string");
@@ -77,9 +81,13 @@ export async function apiFetch(path, options = {}, retry = true) {
   const token = getAccessToken();
   if (token) requestHeaders.Authorization = `Bearer ${token}`;
 
-  const requestUrl = /^https?:\/\//i.test(path)
-    ? path
-    : `${API_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  // Links absolutos da API (ex.: "next" da paginação) passam pelo proxy quando API_URL é relativa.
+  const absolutePath = /^https?:\/\//i.test(path) && API_URL.startsWith("/")
+    ? (() => { const url = new URL(path); return url.pathname.startsWith(API_URL) ? `${url.pathname}${url.search}` : path; })()
+    : path;
+  const requestUrl = /^https?:\/\//i.test(absolutePath) || absolutePath.startsWith(API_URL)
+    ? absolutePath
+    : `${API_URL}${absolutePath.startsWith("/") ? absolutePath : `/${absolutePath}`}`;
   const response = await fetch(requestUrl, {
     ...rest,
     headers: requestHeaders,
