@@ -8,6 +8,19 @@ O Aluguel 360 foi idealizado para auxiliar administradoras imobiliárias e propr
 
 A proposta é reunir em uma única plataforma funcionalidades que normalmente são controladas por meio de planilhas, documentos e sistemas separados.
 
+## Branches e Regra de Consumo da API
+
+| Branch | Uso |
+|---|---|
+| `branch/backend_frontend` | **Branch de referência.** O front consome a API hospedada no Render (`https://aluguel360-backend.onrender.com`). |
+| `backend-reduzido` | **Somente para consulta.** Serve para entender como funciona a versão hospedada do backend. |
+| `mobile` | Desenvolvimento do aplicativo mobile. |
+| `main` | Branch principal. |
+
+> **Regra:** a branch `backend-reduzido` **não deve ser usada para consumo**. Nenhum front-end ou app deve apontar para ela ou depender dela. O consumo da API deve ser feito sempre pela versão hospedada no Render, como faz a `branch/backend_frontend`.
+
+Por padrão, o front usa `VITE_API_URL=/api/v1`, e o dev server do Vite faz proxy para o Render. Para testar com um backend local, defina `VITE_API_PROXY_TARGET=http://localhost:8000` antes de rodar `npm run dev` (veja o `.env.example`).
+
 ## Funcionalidades
 
 ### Implementadas
@@ -187,7 +200,3 @@ Este projeto foi desenvolvido para aplicação prática dos conceitos de:
 ## Licença
 
 Projeto desenvolvido para fins acadêmicos.
-
----
-
-Pelo contexto do Aluguel 360 que você apresentou anteriormente, eu ainda adicionaria no topo do README uma imagem do sistema e um GIF demonstrando o fluxo principal. Em GitHub isso costuma valorizar bastante a apresentação do projeto e passa uma impressão melhor do que longas descrições.
